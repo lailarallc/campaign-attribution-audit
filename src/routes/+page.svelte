@@ -37,13 +37,6 @@
 
 	const totalUntraced = paid.reduce((a, c) => a + c.untraced, 0);
 
-	function fireCta() {
-		// Query-free event, same rule as the pageview in app.html.
-		const gc = window.goatcounter;
-		if (gc && typeof gc.count === 'function') {
-			gc.count({ path: 'cta_click', title: 'CTA click', event: true });
-		}
-	}
 </script>
 
 <svelte:head>
@@ -326,9 +319,6 @@
 			<a href="/data/truth_sessions.csv.gz" download>true sessions</a> and
 			<a href="/data/truth_orders.csv.gz" download>true orders</a>, published here too.
 		</p>
-		<p class="cta-row">
-			<a class="cta" href="https://lailarallc.com/campaign-analytics" onclick={fireCta}>Run this on your own GA4 export and spend sheet</a>
-		</p>
 	</section>
 </div>
 
@@ -392,7 +382,6 @@
 	.method { border-top: 1px solid var(--ll-london-85); margin-top: var(--ll-section-gap); padding-top: 32px; }
 	.method p { font-size: 16px; line-height: 1.6; color: var(--ll-london-20); }
 	.hash { font-size: 0.8em; }
-	.cta-row { margin-top: 24px; }
 	.cta {
 		display: inline-flex; align-items: center; min-height: var(--ll-touch-target); padding: 0 18px;
 		background: var(--ll-chicago-20); color: #ffffff; border-radius: var(--ll-radius); font-weight: 600;
