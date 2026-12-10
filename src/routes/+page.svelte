@@ -40,7 +40,7 @@
 </script>
 
 <svelte:head>
-	<title>Campaign Math — Lailara LLC</title>
+	<title>Campaign Math | Lailara LLC</title>
 </svelte:head>
 
 <div class="lailara-container">
@@ -190,7 +190,7 @@
 						<tr>
 							<td><code>{c.name}</code></td><td>{c.platform}</td><td class="num">{usd(c.spend)}</td>
 							{#each RULES as r}<td class="num">{usd(c.revenue[r])}</td>{/each}
-							<td class="num">{c.rank_lo === c.rank_hi ? c.rank_lo : `${c.rank_lo}–${c.rank_hi}`}</td>
+							<td class="num">{c.rank_lo === c.rank_hi ? c.rank_lo : `${c.rank_lo}-${c.rank_hi}`}</td>
 							<td>{c.every_rule_top3 ? 'Top 3 under every rule' : c.rule_dependent ? 'Depends on the rule' : 'Stable'}</td>
 						</tr>
 					{/each}
@@ -247,7 +247,7 @@
 								<td>{h.taxonomy}</td><td>{h.label}</td><td>{h.seeded_at}</td>
 								<td class="num">{h.instances.toLocaleString('en-US')}</td>
 								<td class="num">{usd(h.revenue_affected)}</td>
-								<td class="num">{h.spend_affected ? usd(h.spend_affected) : '—'}</td>
+								<td class="num">{h.spend_affected != null ? usd(h.spend_affected) : 'n/a'}</td>
 								<td>{h.documented_case}</td>
 							</tr>
 						{/each}
