@@ -247,7 +247,7 @@
 								<td>{h.taxonomy}</td><td>{h.label}</td><td>{h.seeded_at}</td>
 								<td class="num">{h.instances.toLocaleString('en-US')}</td>
 								<td class="num">{usd(h.revenue_affected)}</td>
-								<td class="num">{h.spend_affected ? usd(h.spend_affected) : '—'}</td>
+								<td class="num">{h.spend_affected ? usd(h.spend_affected) : 'n/a'}</td>
 								<td>{h.documented_case}</td>
 							</tr>
 						{/each}
