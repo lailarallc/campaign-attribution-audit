@@ -58,7 +58,7 @@ def main():
     assert abs(lc_direct - m["d_direct_only_revenue"]) < 0.01, "Direct bucket != Direct-only paths"
     assert abs(m["d_direct_only_revenue"] + m["d_unattributable_touch_revenue"] - m["d_unattributable_revenue"]) < 0.01
     site = {
-        "quarter_label": "Q3 2026 (July 1 – September 30)",
+        "quarter_label": "Q3 2026 (July 1 - September 30)",
         "branch": R["branch"],
         "legs": R["legs"],
         "lead": {"U": m["U_untraced_spend"], "S": m["S_total_spend"]},
