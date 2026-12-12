@@ -13,6 +13,11 @@
 	const x2 = (v) => v.toFixed(2) + '×';
 
 	const paid = site.campaigns;
+
+	// Column names, used for the header row and, on phones, as each stacked cell's label.
+	const campaignCols = ['Campaign', 'Platform', 'Spend', ...RULES.map((r) => site.rule_labels[r]), 'Rank range', 'Reading'];
+	const hygieneCols = ['Class', 'Defect', 'Seeded at', 'Instances', 'Revenue touched', 'Spend on it', 'Documented case'];
+	const clickCols = ['Campaign', 'Platform clicks', 'GA4 sessions matched', 'Gap', 'Untraced spend'];
 	const X = site.X;
 	const lastTop = site.tops.last_click[0];
 	const dissent = RULES.filter((r) => r !== 'last_click' && site.tops[r][0] !== lastTop);
@@ -177,21 +182,20 @@
 		<p class="footnote">Return on ad spend = revenue attributed under the rule ÷ the campaign's spend in the spend table. Sorted by the width of the range.</p>
 
 		<div class="scroll table-wrap">
-			<table>
-				<thead>
-					<tr>
-						<th>Campaign</th><th>Platform</th><th class="num">Spend</th>
-						{#each RULES as r}<th class="num">{site.rule_labels[r]}</th>{/each}
-						<th class="num">Rank range</th><th>Reading</th>
+			<!-- svelte-ignore a11y_no_redundant_roles (phones set display:block, which strips table semantics) -->
+			<table role="table">
+				<thead role="rowgroup">
+					<tr role="row">
+						{#each campaignCols as h, i}<th role="columnheader" class:num={i >= 2 && i < campaignCols.length - 1}>{h}</th>{/each}
 					</tr>
 				</thead>
-				<tbody>
+				<tbody role="rowgroup">
 					{#each paid as c}
-						<tr>
-							<td><code>{c.name}</code></td><td>{c.platform}</td><td class="num">{usd(c.spend)}</td>
-							{#each RULES as r}<td class="num">{usd(c.revenue[r])}</td>{/each}
-							<td class="num">{c.rank_lo === c.rank_hi ? c.rank_lo : `${c.rank_lo}-${c.rank_hi}`}</td>
-							<td>{c.every_rule_top3 ? 'Top 3 under every rule' : c.rule_dependent ? 'Depends on the rule' : 'Stable'}</td>
+						<tr role="row">
+							<td role="cell"><code>{c.name}</code></td><td role="cell" data-label={campaignCols[1]}>{c.platform}</td><td role="cell" data-label={campaignCols[2]} class="num">{usd(c.spend)}</td>
+							{#each RULES as r, i}<td role="cell" data-label={campaignCols[3 + i]} class="num">{usd(c.revenue[r])}</td>{/each}
+							<td role="cell" data-label={campaignCols[3 + RULES.length]} class="num">{c.rank_lo === c.rank_hi ? c.rank_lo : `${c.rank_lo}-${c.rank_hi}`}</td>
+							<td role="cell" data-label={campaignCols[4 + RULES.length]}>{c.every_rule_top3 ? 'Top 3 under every rule' : c.rule_dependent ? 'Depends on the rule' : 'Stable'}</td>
 						</tr>
 					{/each}
 				</tbody>
@@ -239,16 +243,17 @@
 		<details class="rest">
 			<summary>Other defects found ({site.hygiene_rest.length})</summary>
 			<div class="scroll table-wrap">
-				<table>
-					<thead><tr><th>Class</th><th>Defect</th><th>Seeded at</th><th class="num">Instances</th><th class="num">Revenue touched</th><th class="num">Spend on it</th><th>Documented case</th></tr></thead>
-					<tbody>
+				<!-- svelte-ignore a11y_no_redundant_roles (phones set display:block, which strips table semantics) -->
+				<table role="table">
+					<thead role="rowgroup"><tr role="row">{#each hygieneCols as h, i}<th role="columnheader" class:num={i >= 3 && i <= 5}>{h}</th>{/each}</tr></thead>
+					<tbody role="rowgroup">
 						{#each site.hygiene_rest as h}
-							<tr>
-								<td>{h.taxonomy}</td><td>{h.label}</td><td>{h.seeded_at}</td>
-								<td class="num">{h.instances.toLocaleString('en-US')}</td>
-								<td class="num">{usd(h.revenue_affected)}</td>
-								<td class="num">{h.spend_affected != null ? usd(h.spend_affected) : 'n/a'}</td>
-								<td>{h.documented_case}</td>
+							<tr role="row">
+								<td role="cell" data-label={hygieneCols[0]}>{h.taxonomy}</td><td role="cell" data-label={hygieneCols[1]}>{h.label}</td><td role="cell" data-label={hygieneCols[2]}>{h.seeded_at}</td>
+								<td role="cell" data-label={hygieneCols[3]} class="num">{h.instances.toLocaleString('en-US')}</td>
+								<td role="cell" data-label={hygieneCols[4]} class="num">{usd(h.revenue_affected)}</td>
+								<td role="cell" data-label={hygieneCols[5]} class="num">{h.spend_affected != null ? usd(h.spend_affected) : 'n/a'}</td>
+								<td role="cell" data-label={hygieneCols[6]}>{h.documented_case}</td>
 							</tr>
 						{/each}
 					</tbody>
@@ -263,18 +268,19 @@
 
 		<h3 class="table-title">Where the untraced spend sits</h3>
 		<div class="scroll table-wrap">
-			<table>
-				<thead><tr><th>Campaign</th><th class="num">Platform clicks</th><th class="num">GA4 sessions matched</th><th class="num">Gap</th><th class="num">Untraced spend</th></tr></thead>
-				<tbody>
+			<!-- svelte-ignore a11y_no_redundant_roles (phones set display:block, which strips table semantics) -->
+			<table role="table">
+				<thead role="rowgroup"><tr role="row">{#each clickCols as h, i}<th role="columnheader" class:num={i > 0}>{h}</th>{/each}</tr></thead>
+				<tbody role="rowgroup">
 					{#each [...paid].sort((a, b) => b.untraced - a.untraced) as c}
-						<tr>
-							<td><code>{c.name}</code></td><td class="num">{c.clicks.toLocaleString('en-US')}</td>
-							<td class="num">{c.matched.toLocaleString('en-US')}</td>
-							<td class="num">{Math.max(0, c.clicks - c.matched).toLocaleString('en-US')}</td>
-							<td class="num">{usd(c.untraced)}</td>
+						<tr role="row">
+							<td role="cell"><code>{c.name}</code></td><td role="cell" data-label={clickCols[1]} class="num">{c.clicks.toLocaleString('en-US')}</td>
+							<td role="cell" data-label={clickCols[2]} class="num">{c.matched.toLocaleString('en-US')}</td>
+							<td role="cell" data-label={clickCols[3]} class="num">{Math.max(0, c.clicks - c.matched).toLocaleString('en-US')}</td>
+							<td role="cell" data-label={clickCols[4]} class="num">{usd(c.untraced)}</td>
 						</tr>
 					{/each}
-					<tr class="total"><td>Total</td><td></td><td></td><td></td><td class="num">{usd(totalUntraced)}</td></tr>
+					<tr role="row" class="total"><td role="cell">Total</td><td role="cell" data-label={clickCols[1]}></td><td role="cell" data-label={clickCols[2]}></td><td role="cell" data-label={clickCols[3]}></td><td role="cell" data-label={clickCols[4]} class="num">{usd(totalUntraced)}</td></tr>
 				</tbody>
 			</table>
 		</div>
@@ -393,5 +399,29 @@
 		.lead-rest { font-size: 20px; }
 		.second { font-size: 18px; }
 		.body { font-size: 15px; }
+
+		/* Every table stacks each row as a block of labeled lines on phones: nothing scrolls
+		   sideways, in a box or otherwise (owner rule, 2026-12-09). The charts still scroll. */
+		.table-wrap { overflow-x: visible; }
+		table, tbody, tr, td { display: block; width: 100%; }
+		table { min-width: 0; }
+		thead {
+			position: absolute; width: 1px; height: 1px; overflow: hidden;
+			clip: rect(0 0 0 0); white-space: nowrap;
+		}
+		tr { padding: 8px 0; border-bottom: 1px solid var(--ll-london-90); }
+		td { box-sizing: border-box; border: none; padding: 4px 12px; white-space: normal; }
+		td[data-label] {
+			display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+			text-align: right; overflow-wrap: anywhere;
+		}
+		td[data-label]::before {
+			content: attr(data-label); flex: 0 0 auto; text-align: left; font-family: var(--ll-sans);
+			font-size: 13px; font-weight: 600; color: var(--ll-london-35);
+		}
+		/* A blank cell would leave a bare label with nothing beside it. */
+		td[data-label]:empty { display: none; }
+		tr.total { background: var(--ll-london-95); border-top: 2px solid var(--ll-london-85); }
+		tr.total td { border-top: none; }
 	}
 </style>
