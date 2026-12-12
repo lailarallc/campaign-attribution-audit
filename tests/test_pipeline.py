@@ -249,13 +249,19 @@ class SeedLogCoversBadLinkBots(unittest.TestCase):
         self.log = attribute.read_gz(truth / "seed_log.csv.gz")
 
     def test_every_in_quarter_session_on_a_bad_link_is_logged_bots_included(self):
-        link_cls = {e["ref"]: e["class"] for e in self.log if e["class"] in ("A1", "A2a", "A2b", "A7")}
+        classes = ("A1", "A2a", "A2b", "A7")
+        by_sid = {s["sid"]: s for s in self.sess}
+        logged = {(e["class"], e["sid"]) for e in self.log if e["class"] in classes}
+        self.assertTrue(all(sid in by_sid for _, sid in logged), "a logged sid is missing from sessions")
+        # Bad links are taken from the human entries only (every picked link has a human in-quarter session),
+        # so the bot side is checked against a set the bot entries did not build.
+        link_cls = {by_sid[sid]["link"]: cls for cls, sid in logged if by_sid[sid]["bot"] == "0"}
         expected = {(link_cls[s["link"]], s["sid"]) for s in self.sess
                     if s["in_quarter"] == "1" and s["link"] in link_cls}
-        logged = {(e["class"], e["sid"]) for e in self.log if e["class"] in ("A1", "A2a", "A2b", "A7")}
         self.assertEqual(logged, expected)
-        bots = {s["sid"] for s in self.sess if s["bot"] == "1"}
-        self.assertTrue(any(sid in bots for _, sid in logged), "expected at least one bot on a bad link in the log")
+        for cls in classes:
+            self.assertTrue(any(c == cls and by_sid[sid]["bot"] == "1" for c, sid in logged),
+                            f"expected a bot on a bad {cls} link in the log")
 
 
 if __name__ == "__main__":

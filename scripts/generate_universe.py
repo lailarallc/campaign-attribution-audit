@@ -564,8 +564,8 @@ def main():
             rec[s["sid"]] = (src2, med2, camp, gclid, utm_q(src2, med2, camp))
         elif cls == "A7":   # redirect strips gclid; Google referrer survives -> google/organic
             rec[s["sid"]] = ("google", "organic", "(organic)", "", "")
-        # A bot on a bad link is recorded through that link too, so it is logged too (NEEDS-YOU #106). Links are
-        # picked on human sessions only, so the realized rates in bound_check count human entries only.
+        # Bots on a bad link are recorded through it in the export, so they are logged here (NEEDS-YOU #106). Links
+        # are picked on human sessions only, so bound_check counts human entries for the realized rates.
         if in_q(s["ts"]):
             seed_log.append((cls, s["sid"], s["link"], info[0] if info else ""))
 
