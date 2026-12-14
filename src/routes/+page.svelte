@@ -332,7 +332,7 @@
 	.verdict { padding-top: 8px; }
 	.eyebrow {
 		font-family: var(--ll-sans); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase;
-		color: var(--ll-red-42); margin: 0 0 12px; border-bottom: 1px solid var(--ll-red-42); padding-bottom: 8px;
+		color: var(--ll-hk-25); margin: 0 0 12px; border-bottom: 1px solid #1f6b57; padding-bottom: 8px;
 	}
 	.lead { margin: 0 0 16px; font-weight: 400; }
 	.lead .ll-headline-number { display: block; color: var(--ll-london-5); }
@@ -374,7 +374,7 @@
 
 	.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 	.card { border: 1px solid var(--ll-london-85); border-radius: var(--ll-radius); padding: 16px; background: var(--ll-canvas); }
-	.card-eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ll-red-42); margin: 0 0 4px; }
+	.card-eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ll-hk-25); margin: 0 0 4px; }
 	.card h3 { font-family: var(--ll-serif); font-size: 18px; font-weight: 700; margin: 0 0 8px; color: var(--ll-london-5); }
 	.card .ll-benchmark-value { margin: 0; }
 	.card-sub { font-size: 14px; color: var(--ll-london-35); margin: 2px 0 12px; }
