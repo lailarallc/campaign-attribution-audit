@@ -44,8 +44,61 @@ class ChannelGrouping(unittest.TestCase):
         self.assertEqual(cmlib.channel_group("paypal.com", "referral", "(referral)"), "Referral")
 
 
+    def test_every_other_label_in_googles_table(self):
+        # One case per default channel group the tests above do not reach, expected values read
+        # from Google's table (support.google.com/analytics/answer/9756891), not from the code.
+        cases = [
+            (("google", "cpc", "qw_cross-network_pmax"), "Cross-network"),
+            (("youtube", "cpc", "x"), "Paid Video"),
+            (("news.example", "display", "x"), "Display"),
+            (("partner.example", "cpc", "x"), "Paid Other"),
+            (("shopping.google.com", "referral", "(referral)"), "Organic Shopping"),
+            (("blog.example", "referral", "summer_shop"), "Organic Shopping"),
+            (("youtube.com", "referral", "(referral)"), "Organic Video"),
+            (("google", "organic", "(organic)"), "Organic Search"),
+            (("klaviyo", "email", "qw_email_weekly-newsletter"), "Email"),
+            (("partner_network", "affiliate", "x"), "Affiliates"),
+            (("spotify", "audio", "x"), "Audio"),
+            (("sms", "text", "x"), "SMS"),
+            (("app", "push", "x"), "Mobile Push Notifications"),
+        ]
+        for args, want in cases:
+            with self.subTest(args=args):
+                self.assertEqual(cmlib.channel_group(*args), want)
+
+    def test_rules_are_case_insensitive(self):
+        self.assertEqual(cmlib.channel_group("Google", "CPC", "QW_Search_Brand"), "Paid Search")
+
+    def test_table_order_paid_search_before_display(self):
+        # cpm is a Display medium and also matches the paid regex; Paid Search is evaluated first.
+        self.assertEqual(cmlib.channel_group("google", "cpm", "x"), "Paid Search")
+
+    def test_shop_inside_another_word_is_not_shopping(self):
+        # Google's regex needs "shop" at the start or after a character outside a-d, f-z.
+        self.assertEqual(cmlib.channel_group("google", "cpc", "qw_workshop"), "Paid Search")
+
+
 class CampaignMatching(unittest.TestCase):
-    names = {"qw_meta_pro_gifting": "M01"}
+    names = {"qw_meta_pro_gifting": "M01", "g01": "G01"}
+
+    def test_direct_touch_stays_direct(self):
+        self.assertEqual(cmlib.credit_key("Direct", "(direct)", "(not set)", self.names), cmlib.DIRECT)
+
+    def test_not_set_source_is_unattributable_whatever_the_channel(self):
+        self.assertEqual(cmlib.credit_key("Organic Search", "(not set)", "(organic)", self.names),
+                         cmlib.UNATTRIBUTABLE)
+
+    def test_google_ads_campaign_id_matches(self):
+        self.assertEqual(cmlib.credit_key("Paid Search", "google", "G01", self.names), "G01")
+
+    def test_placeholder_or_empty_campaign_credits_channel(self):
+        for camp in ("(not set)", "(organic)", "(referral)", "(direct)", "", None):
+            with self.subTest(campaign=camp):
+                self.assertEqual(cmlib.credit_key("Referral", "paypal.com", camp, self.names), "channel:Referral")
+
+    def test_unknown_campaign_on_an_organic_channel_is_unmatched(self):
+        self.assertEqual(cmlib.credit_key("Organic Social", "facebook", "spring_promo", self.names),
+                         cmlib.UNATTRIBUTABLE)
 
     def test_case_variant_recovered(self):
         self.assertEqual(cmlib.credit_key("Paid Social", "facebook", " QW_Meta_Pro_Gifting ", self.names), "M01")
@@ -196,6 +249,20 @@ class EngineOnToyExport(unittest.TestCase):
         res = attribute.attribute_rows(rows, {"qw_old": "OLD", "qw_edge": "EDGE", "qw_after": "AFTER"})
         self.assertEqual(res["credit"]["first_click"], {"EDGE": 10.0})
         self.assertEqual(res["credit"]["last_click"], {"EDGE": 10.0})
+
+
+class SpendTable(unittest.TestCase):
+    def test_quarter_totals_do_not_depend_on_row_order(self):
+        def row(cid, spend, clicks):
+            return {"campaign_id": cid, "campaign_name": "n_" + cid, "platform": "P", "spend": spend,
+                    "clicks": clicks, "platform_conversions": "1", "platform_conversion_value": "2.50"}
+        grouped = [row("A", "1.50", "3"), row("A", "2.00", "4"), row("B", "5.00", "6")]
+        by_date = [grouped[0], grouped[2], grouped[1]]          # sorted by date, campaigns interleaved
+        want = [("A", 3.5, 7, 2, 5.0), ("B", 5.0, 6, 1, 2.5)]
+        for daily in (grouped, by_date):
+            got = [(t["campaign_id"], t["spend"], t["clicks"], t["platform_conversions"],
+                    t["platform_conversion_value"]) for t in attribute.quarter_totals(daily)]
+            self.assertEqual(got, want)
 
 
 class GeneratedUniverse(unittest.TestCase):
