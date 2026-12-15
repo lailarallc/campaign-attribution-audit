@@ -5,8 +5,9 @@
 Flagship of Lailara's campaign & web analytics lane: an attribution-rule
 disagreement + tracking-hygiene audit on synthetic GA4-style data with a
 campaign spend table. For marketing-budget owners. Process input:
-`docs/campaign-analytics-brief.md` (Max + owner). Public tool name is picked
-in /clarify; the repo name is permanent and never renamed.
+`docs/campaign-analytics-brief.md` (Max + owner). Public tool name: Campaign
+Math, live at campaignmath.lailarallc.com (DECISIONS 2026-10-16); the repo
+name is permanent and never renamed.
 
 Tier: Heavy
 
@@ -22,8 +23,17 @@ practitioner input in this repo): CITE or labeled A-tag, never client specifics.
 
 - Primary language: Python (build-time precompute)
 - Output: static site on Lailara frame v1.5.1 — all computation at build, no server
-- Key packages/libraries: TBD in /clarify + plan reviews (ask before adding any)
-- Entry point: TBD
+- Key packages/libraries: Python 3.13 standard library only (no third-party
+  package; ask before adding any). Site: SvelteKit 2 + adapter-static, Svelte 5,
+  Vite, dev dependencies only.
+- Entry point: the pipeline in README "Run" (`scripts/roll_parameters.py` ->
+  `generate_universe.py` -> `attribute.py` -> `bound_check.py` ->
+  `build_site_data.py` -> `split_export.py`), then `npm run build`. Page:
+  `src/routes/+page.svelte`. Tests: `python -m unittest discover -s tests`.
+- Generated, never hand-edited: `data/parameters.json`, `data/spend.csv`,
+  `data/manifest.json`, `data/results.json`, `data/bound_check.json`,
+  `src/lib/site.json`. CI regenerates all but `bound_check.json` and refuses
+  to deploy on any diff.
 - Other tools: org deploy workflow (Cloudflare Pages, lailarallc.com subdomain)
 
 ## Project files
