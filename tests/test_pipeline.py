@@ -198,6 +198,20 @@ class EngineOnToyExport(unittest.TestCase):
         self.assertEqual(res["credit"]["last_click"], {"EDGE": 10.0})
 
 
+class SpendTable(unittest.TestCase):
+    def test_quarter_totals_do_not_depend_on_row_order(self):
+        def row(cid, spend, clicks):
+            return {"campaign_id": cid, "campaign_name": "n_" + cid, "platform": "P", "spend": spend,
+                    "clicks": clicks, "platform_conversions": "1", "platform_conversion_value": "2.50"}
+        grouped = [row("A", "1.50", "3"), row("A", "2.00", "4"), row("B", "5.00", "6")]
+        by_date = [grouped[0], grouped[2], grouped[1]]          # sorted by date, campaigns interleaved
+        want = [("A", 3.5, 7, 2, 5.0), ("B", 5.0, 6, 1, 2.5)]
+        for daily in (grouped, by_date):
+            got = [(t["campaign_id"], t["spend"], t["clicks"], t["platform_conversions"],
+                    t["platform_conversion_value"]) for t in attribute.quarter_totals(daily)]
+            self.assertEqual(got, want)
+
+
 class GeneratedUniverse(unittest.TestCase):
     """Runs only when the universe has been generated locally."""
 
