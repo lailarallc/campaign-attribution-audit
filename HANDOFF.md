@@ -172,3 +172,14 @@ PLAN.md Improvement history). Website note, not this repo: `src/og/subdomain-man
 comments say Pages 12 / Fly 17 / Workers 6 and "36 project subdomains"; the file holds 14 / 15 / 5
 entries (34). Stale before this change; left untouched.
 
+## 2026-12-18 12:40
+
+**What changed:** The deploy job passes `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` by name instead of `secrets: inherit`.
+
+**Why:** The shared deploy workflow needs only those two; inherit handed it every org secret. Owner ruling, 2026-12-18.
+
+**State:** Workflow only. No figure or page changed.
+
+**Next:** Nothing open from this change.
+
+---
