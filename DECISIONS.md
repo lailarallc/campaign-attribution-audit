@@ -236,8 +236,8 @@ This preserves the history of why something is the way it is.
 | Click ID lost on a redirect | 1,073 → 1,122 | $1,047.36 → $1,093.17 |
 | No session_start | 973 → 973 | $661.61 → $661.61 |
 | Bot click with no session_start | 144 → 0 | $120.49 → $0.00 |
-| Total | 6,777 → 6,777 | $5,064.25 → $5,064.25 |
-| A generator prevents | | $3,234.79 (64%) → $3,309.47 (65%) |
+| Total | 6,777 → 6,777 | $5,064.25 → $5,064.26 (the ledger total; rounding) |
+| A generator prevents | | $3,234.79 (64%) → $3,309.48 (65%) |
 | The rest | | $1,829.46 (36%) → $1,754.78 (35%) |
 
 - **Also in the post's text:** $1,468 → $1,509 (lookalike) and the other two Meta prospecting campaigns $198 → $207; gift boxes $587 → $609; chili crisp $461 → $484. Site-visitor retargeting stays $923. All 144 untraced bot clicks were on bad links, so the bot row goes and "redirects, tag timing and bots" needs rewording. The $120 of invalid clicks that shows up as untraced is still true.
