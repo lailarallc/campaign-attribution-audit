@@ -221,3 +221,24 @@ This preserves the history of why something is the way it is.
 - **Why:** the owner read the old line as vague and a little snarky, a jab at whoever runs the account. The site voice allows no snark. The point survives: the answer moves with the rule.
 - **Scope:** `src/routes/+page.svelte`, `docs/verdict-branches.md` (dated note), README opening. Tone only. No figure, measure, threshold or branch rule changed. PLAN.md, HANDOFF.md and `docs/office-hours.md` keep the old phrase as history.
 - **Do not:** bring back "a rule nobody chose" in page copy, the site, or videos.
+
+## 2026-12-18 — Bots on bad links are logged; publish with the post, not before
+
+- **Decision (owner, 2026-12-12 and 2026-12-18):** the defect log records every in-quarter session on a bad link (A1, A2a, A2b, A7), bots included. The tool and the blog post that quotes it change together.
+- **What moves in the tool:** four instance counts. A1 4,234 → 4,297; A2a 8,657 → 8,842; A2b 1,483 → 1,496; A7 1,073 → 1,122. No dollar, ranking, verdict or bound check moves (43 pass). Realized rates stay on human sessions (`bound_check.human_class_counts`).
+- **What moves in the post** (`2026-12-01-utm-parameters-generator`, lailara-website), recomputed by a method that reproduces the published table to the cent:
+
+| Cause | Sessions, before → after | Spend, before → after |
+|---|---|---|
+| No UTMs | 3,736 → 3,799 | $2,590.30 → $2,640.37 |
+| Campaign name misspelled | 841 → 873 | $637.79 → $662.41 |
+| Medium outside the channel rules | 10 → 10 | $6.70 → $6.70 |
+| Click ID lost on a redirect | 1,073 → 1,122 | $1,047.36 → $1,093.17 |
+| No session_start | 973 → 973 | $661.61 → $661.61 |
+| Bot click with no session_start | 144 → 0 | $120.49 → $0.00 |
+| Total | 6,777 → 6,777 | $5,064.25 → $5,064.25 |
+| A generator prevents | | $3,234.79 (64%) → $3,309.47 (65%) |
+| The rest | | $1,829.46 (36%) → $1,754.78 (35%) |
+
+- **Also in the post's text:** $1,468 → $1,509 (lookalike) and the other two Meta prospecting campaigns $198 → $207; gift boxes $587 → $609; chili crisp $461 → $484. Site-visitor retargeting stays $923. All 144 untraced bot clicks were on bad links, so the bot row goes and "redirects, tag timing and bots" needs rewording. The $120 of invalid clicks that shows up as untraced is still true.
+- **Do not:** merge this before the post's correction is ready. Merging deploys.
