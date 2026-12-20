@@ -195,3 +195,15 @@ entries (34). Stale before this change; left untouched.
 **Next:** Correct the post in lailara-website, show Shawn the changed lines, then merge both.
 
 ---
+
+## 2026-12-20 18:37
+
+**What changed:** 2026-12-15 review merged (PR #6, dc2c570): spend totals keyed on campaign_id, 10 more tests, n/a from the data
+
+**Why:** Shawn ruled 2026-12-20: keep the regrouping, and the data, not the page, says n/a where a class has no spend figure.
+
+**State:** Live campaignmath page: five 'Spend on it' cells read n/a instead of $0; every other cell matches the pre-merge page. Deploy regenerated the data with no diff. Still only in the 12-11 worktree, not deleted: b65cb9c, 817834b, e7d3488, f25297a, 3712222, 9aab1f8, 5da4d67, 5fdee84.
+
+**Next:** Decide which 12-11 worktree commits still add anything after #6 and #10 (e7d3488/f25297a guard is superseded by the regrouping; 5da4d67 overlaps #10).
+
+---
