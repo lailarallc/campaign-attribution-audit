@@ -252,7 +252,7 @@
 								<td role="cell" data-label={hygieneCols[0]}>{h.taxonomy}</td><td role="cell" data-label={hygieneCols[1]}>{h.label}</td><td role="cell" data-label={hygieneCols[2]}>{h.seeded_at}</td>
 								<td role="cell" data-label={hygieneCols[3]} class="num">{h.instances.toLocaleString('en-US')}</td>
 								<td role="cell" data-label={hygieneCols[4]} class="num">{usd(h.revenue_affected)}</td>
-								<td role="cell" data-label={hygieneCols[5]} class="num">{h.class === 'A6' ? usd(h.spend_affected) : 'n/a'}</td>
+								<td role="cell" data-label={hygieneCols[5]} class="num">{h.spend_affected != null ? usd(h.spend_affected) : 'n/a'}</td>
 								<td role="cell" data-label={hygieneCols[6]}>{h.documented_case}</td>
 							</tr>
 						{/each}

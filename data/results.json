@@ -1258,7 +1258,7 @@
    "instances": 4234,
    "instances_path_neutral": 0,
    "revenue_affected": 27327.8,
-   "spend_affected": 0.0
+   "spend_affected": null
   },
   {
    "class": "A2a",
@@ -1270,7 +1270,7 @@
    "instances": 8657,
    "instances_path_neutral": 0,
    "revenue_affected": 57042.95,
-   "spend_affected": 0.0
+   "spend_affected": null
   },
   {
    "class": "A2b",
@@ -1282,7 +1282,7 @@
    "instances": 1483,
    "instances_path_neutral": 0,
    "revenue_affected": 10529.2,
-   "spend_affected": 0.0
+   "spend_affected": null
   },
   {
    "class": "A3",
@@ -1294,7 +1294,7 @@
    "instances": 2480,
    "instances_path_neutral": 0,
    "revenue_affected": 14005.45,
-   "spend_affected": 0.0
+   "spend_affected": null
   },
   {
    "class": "A4a",
@@ -1306,7 +1306,7 @@
    "instances": 152,
    "instances_path_neutral": 0,
    "revenue_affected": 14160.15,
-   "spend_affected": 0.0
+   "spend_affected": null
   },
   {
    "class": "A4b",
@@ -1318,7 +1318,7 @@
    "instances": 35,
    "instances_path_neutral": 0,
    "revenue_affected": 3136.3,
-   "spend_affected": 0.0
+   "spend_affected": null
   },
   {
    "class": "A5",
@@ -1330,7 +1330,7 @@
    "instances": 238,
    "instances_path_neutral": 0,
    "revenue_affected": 23074.5,
-   "spend_affected": 0.0
+   "spend_affected": null
   },
   {
    "class": "A6",
@@ -1354,7 +1354,7 @@
    "instances": 1073,
    "instances_path_neutral": 0,
    "revenue_affected": 2810.95,
-   "spend_affected": 0.0
+   "spend_affected": null
   },
   {
    "class": "A8",
@@ -1366,7 +1366,7 @@
    "instances": 24806,
    "instances_path_neutral": 16678,
    "revenue_affected": 41073.8,
-   "spend_affected": 0.0
+   "spend_affected": null
   },
   {
    "class": "A9",
@@ -1378,7 +1378,7 @@
    "instances": 12,
    "instances_path_neutral": 0,
    "revenue_affected": 42504.49,
-   "spend_affected": 0.0
+   "spend_affected": null
   }
  ]
 }

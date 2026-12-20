@@ -343,7 +343,7 @@ def hygiene_ledger(truth, campaigns):
         else:
             sids = {e["sid"] for e in entries if not in_path_neutral(e)}
             rev = sum(order_val[o["txn"]] for o in truth["orders"] if o["window"] & sids)
-        spend_hit = 0.0
+        spend_hit = None   # only A6 (paid clicks into a broken path) has a spend figure; null, not $0
         if cls == "A6":
             cpc = {c["campaign_id"]: (c["spend"] / c["clicks"] if c["clicks"] else 0) for c in campaigns}
             spend_hit = sum(cpc.get(truth["sessions"][e["sid"]]["campaign_id"], 0) for e in entries
@@ -351,7 +351,8 @@ def hygiene_ledger(truth, campaigns):
         out.append({"class": cls, "taxonomy": num, "label": label, "documented_case": case,
                     "page_eligible": page, "seeded_at": RATES[cls], "instances": len(entries),
                     "instances_path_neutral": sum(1 for e in entries if in_path_neutral(e)),
-                    "revenue_affected": round(rev, 2), "spend_affected": round(spend_hit, 2)})
+                    "revenue_affected": round(rev, 2),
+                    "spend_affected": None if spend_hit is None else round(spend_hit, 2)})
     return out
 
 
