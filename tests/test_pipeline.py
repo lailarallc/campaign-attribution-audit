@@ -294,5 +294,42 @@ class GeneratedUniverse(unittest.TestCase):
             self.assertAlmostEqual(s, total, delta=1.0)
 
 
+class RealizedRateCounts(unittest.TestCase):
+    """bound_check's realized rates are pinned on human sessions; a bot on a bad link is logged but not counted."""
+
+    def test_bot_entries_are_left_out_of_every_class_but_a6(self):
+        import bound_check
+        truth = {"1": {"bot": "0"}, "2": {"bot": "1"}}
+        log = [{"class": "A1", "sid": "1"}, {"class": "A1", "sid": "2"}, {"class": "A7", "sid": "2"},
+               {"class": "A6", "sid": "2"}, {"class": "A9", "sid": "-1"}]
+        self.assertEqual(bound_check.human_class_counts(log, truth), {"A1": 1, "A6": 1, "A9": 1})
+
+
+class SeedLogCoversBadLinkBots(unittest.TestCase):
+    """Runs only when the universe has been generated locally (CI generates it before the tests)."""
+
+    def setUp(self):
+        truth = ROOT / "data" / "truth"
+        if not (truth / "seed_log.csv.gz").exists():
+            self.skipTest("run scripts/roll_parameters.py and scripts/generate_universe.py first")
+        self.sess = attribute.read_gz(truth / "sessions.csv.gz")
+        self.log = attribute.read_gz(truth / "seed_log.csv.gz")
+
+    def test_every_in_quarter_session_on_a_bad_link_is_logged_bots_included(self):
+        classes = ("A1", "A2a", "A2b", "A7")
+        by_sid = {s["sid"]: s for s in self.sess}
+        logged = {(e["class"], e["sid"]) for e in self.log if e["class"] in classes}
+        self.assertTrue(all(sid in by_sid for _, sid in logged), "a logged sid is missing from sessions")
+        # Bad links are taken from the human entries only (every picked link has a human in-quarter session),
+        # so the bot side is checked against a set the bot entries did not build.
+        link_cls = {by_sid[sid]["link"]: cls for cls, sid in logged if by_sid[sid]["bot"] == "0"}
+        expected = {(link_cls[s["link"]], s["sid"]) for s in self.sess
+                    if s["in_quarter"] == "1" and s["link"] in link_cls}
+        self.assertEqual(logged, expected)
+        for cls in classes:
+            self.assertTrue(any(c == cls and by_sid[sid]["bot"] == "1" for c, sid in logged),
+                            f"expected a bot on a bad {cls} link in the log")
+
+
 if __name__ == "__main__":
     unittest.main()

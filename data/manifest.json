@@ -9,7 +9,7 @@
     "export/events.csv.gz": "bef7049239e1448f78e7dbc6b806a02cd51b8460e022ef4649ae5b5430466578",
     "truth/sessions.csv.gz": "12ec79718c09e69ab26ca4090ead5308d5d9ce4fe589a52990dc4287f8d980b6",
     "truth/orders.csv.gz": "cf8e2a4cbbfedd13513d4af53170f137ed7bc1f7c7306aef25b2be15ba586f79",
-    "truth/seed_log.csv.gz": "08e53feb7691ea3cddd02e0f9f260b8d03bed5cd4316f5604bfa8331c33e035a",
+    "truth/seed_log.csv.gz": "72680a966d81637a7bb6dab02177df782951347e1180a075ac1b39dd9d674e93",
     "spend.csv": "c7ed33816c17553c287fe6a8213f819ba740b510d4fa0db923ca268ed01156db",
     "parameters.json": "4f9c876b1d2565e2909461605d66ff00c76d0c000b72912ea05d96326c458225"
   }

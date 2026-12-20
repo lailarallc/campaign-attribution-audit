@@ -172,3 +172,26 @@ PLAN.md Improvement history). Website note, not this repo: `src/og/subdomain-man
 comments say Pages 12 / Fly 17 / Workers 6 and "36 project subdomains"; the file holds 14 / 15 / 5
 entries (34). Stale before this change; left untouched.
 
+## 2026-12-18 12:40
+
+**What changed:** The deploy job passes `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` by name instead of `secrets: inherit`.
+
+**Why:** The shared deploy workflow needs only those two; inherit handed it every org secret. Owner ruling, 2026-12-18.
+
+**State:** Workflow only. No figure or page changed.
+
+**Next:** Nothing open from this change.
+
+---
+
+## 2026-12-18 13:02
+
+**What changed:** Bots on bad links are in the defect log, and the manifest, results and site JSON are regenerated. Draft PR, not merged.
+
+**Why:** Owner ruling: publish the tool and correct the post together. lailara-website was closed to this session.
+
+**State:** 4 counts move, no dollars. 43 bound checks and 40 tests pass. The post's corrected table is in DECISIONS (2026-12-18).
+
+**Next:** Correct the post in lailara-website, show Shawn the changed lines, then merge both.
+
+---

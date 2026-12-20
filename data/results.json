@@ -1255,7 +1255,7 @@
    "documented_case": "none published",
    "page_eligible": true,
    "seeded_at": "6% of paid-social + email sessions",
-   "instances": 4234,
+   "instances": 4297,
    "instances_path_neutral": 0,
    "revenue_affected": 27327.8,
    "spend_affected": null
@@ -1267,7 +1267,7 @@
    "documented_case": "none published",
    "page_eligible": false,
    "seeded_at": "12% of tagged sessions",
-   "instances": 8657,
+   "instances": 8842,
    "instances_path_neutral": 0,
    "revenue_affected": 57042.95,
    "spend_affected": null
@@ -1279,7 +1279,7 @@
    "documented_case": "none published",
    "page_eligible": true,
    "seeded_at": "2% of tagged sessions",
-   "instances": 1483,
+   "instances": 1496,
    "instances_path_neutral": 0,
    "revenue_affected": 10529.2,
    "spend_affected": null
@@ -1351,7 +1351,7 @@
    "documented_case": "none published",
    "page_eligible": true,
    "seeded_at": "2% of Google Ads clicks",
-   "instances": 1073,
+   "instances": 1122,
    "instances_path_neutral": 0,
    "revenue_affected": 2810.95,
    "spend_affected": null

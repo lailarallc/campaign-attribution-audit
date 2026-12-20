@@ -22,6 +22,18 @@ PLATFORM = {"brand_search": "Google", "nonbrand_search": "Google", "shopping": "
             "meta_prospecting": "Meta", "meta_retargeting": "Meta", "tiktok": "Other paid", "affiliate": "Other paid"}
 
 
+def human_class_counts(log, truth_by_sid):
+    """Seed-log entries per class, for the realized-rate checks. The rates are pinned on human sessions, and
+    bots on bad links are logged under A1/A2a/A2b/A7 too (NEEDS-YOU #106), so bot entries are left out of
+    every class but A6."""
+    k = {}
+    for e in log:
+        if e["class"] != "A6" and truth_by_sid.get(e["sid"], {}).get("bot") == "1":
+            continue
+        k[e["class"]] = k.get(e["class"], 0) + 1
+    return k
+
+
 def ts(s):
     return datetime.strptime(s, "%Y-%m-%dT%H:%M:%S.%fZ")
 
@@ -210,9 +222,7 @@ def main():
           "only A4b")
 
     # Section 5: realized defect rates
-    k = {}
-    for e in log:
-        k[e["class"]] = k.get(e["class"], 0) + 1
+    k = human_class_counts(log, truth_by_sid)
     paid_subs = set(PLATFORM)
     humans_all = [s for s in sess if s["bot"] == "0" and s["in_quarter"] == "1"]   # seed log is in-quarter only
     a1_base = sum(1 for s in humans_all if s["sub"] in ("meta_prospecting", "meta_retargeting", "tiktok", "email"))

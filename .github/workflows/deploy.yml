@@ -57,11 +57,15 @@ jobs:
           path: build
 
   # Project name is explicit ("campaignmath"), so the repo name never lands on *.pages.dev.
+  # Secrets are passed by name, not `secrets: inherit`: only the two that pages-deploy.yml@v1
+  # declares under workflow_call.secrets (both org-level).
   deploy:
     name: Deploy
     needs: [build]
-    uses: lailarallc/reusable-workflows/.github/workflows/pages-deploy.yml@v1
+    uses: lailarallc/reusable-workflows/.github/workflows/pages-deploy.yml@3efbd38f22f2b9f9c805786a644b8711502c8779 # reusable-workflows main 2026-12-16 (PR 4)
     with:
       project_name: campaignmath
       artifact_name: site
-    secrets: inherit
+    secrets:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
