@@ -101,19 +101,25 @@ def select_branch(tops, roas_by_campaign, first_rev, last_rev):
     return leg1, wide, leg2, tau, leg3, branch
 
 
-def main():
-    with open(DATA / "spend.csv", encoding="utf-8", newline="") as f:
-        daily = list(csv.DictReader(f))
-    spend = []   # the spend table is daily per campaign; the rules work on quarter totals
+def quarter_totals(daily):
+    """The spend table is daily per campaign; the rules work on quarter totals. One row per
+    campaign_id, in first-seen order, whatever order the daily rows arrive in."""
+    by_id = {}
     for r in daily:
-        if not spend or spend[-1]["campaign_id"] != r["campaign_id"]:
-            spend.append({k: r[k] for k in ("campaign_id", "campaign_name", "platform")} |
-                         {"spend": 0.0, "clicks": 0, "platform_conversions": 0, "platform_conversion_value": 0.0})
-        a = spend[-1]
+        a = by_id.get(r["campaign_id"])
+        if a is None:
+            a = by_id[r["campaign_id"]] = {k: r[k] for k in ("campaign_id", "campaign_name", "platform")} | \
+                {"spend": 0.0, "clicks": 0, "platform_conversions": 0, "platform_conversion_value": 0.0}
         a["spend"] += float(r["spend"])
         a["clicks"] += int(r["clicks"])
         a["platform_conversions"] += int(r["platform_conversions"])
         a["platform_conversion_value"] += float(r["platform_conversion_value"])
+    return list(by_id.values())
+
+
+def main():
+    with open(DATA / "spend.csv", encoding="utf-8", newline="") as f:
+        spend = quarter_totals(list(csv.DictReader(f)))
     names = {r["campaign_name"].strip().lower(): r["campaign_id"] for r in spend}
     names.update({r["campaign_id"].lower(): r["campaign_id"] for r in spend})
     rows = read_gz(DATA / "export" / "events.csv.gz")
@@ -337,7 +343,7 @@ def hygiene_ledger(truth, campaigns):
         else:
             sids = {e["sid"] for e in entries if not in_path_neutral(e)}
             rev = sum(order_val[o["txn"]] for o in truth["orders"] if o["window"] & sids)
-        spend_hit = 0.0
+        spend_hit = None   # only A6 (paid clicks into a broken path) has a spend figure; null, not $0
         if cls == "A6":
             cpc = {c["campaign_id"]: (c["spend"] / c["clicks"] if c["clicks"] else 0) for c in campaigns}
             spend_hit = sum(cpc.get(truth["sessions"][e["sid"]]["campaign_id"], 0) for e in entries
@@ -345,7 +351,8 @@ def hygiene_ledger(truth, campaigns):
         out.append({"class": cls, "taxonomy": num, "label": label, "documented_case": case,
                     "page_eligible": page, "seeded_at": RATES[cls], "instances": len(entries),
                     "instances_path_neutral": sum(1 for e in entries if in_path_neutral(e)),
-                    "revenue_affected": round(rev, 2), "spend_affected": round(spend_hit, 2)})
+                    "revenue_affected": round(rev, 2),
+                    "spend_affected": None if spend_hit is None else round(spend_hit, 2)})
     return out
 
 
