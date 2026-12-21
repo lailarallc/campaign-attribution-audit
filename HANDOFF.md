@@ -207,3 +207,15 @@ entries (34). Stale before this change; left untouched.
 **Next:** Decide which 12-11 worktree commits still add anything after #6 and #10 (e7d3488/f25297a guard is superseded by the regrouping; 5da4d67 overlaps #10).
 
 ---
+
+## 2026-12-21 13:43
+
+**What changed:** SvelteKit moved to 2.70.4 and the other build tools updated within their major versions; cookie held at 0.7.2 or later by an npm override.
+
+**Why:** OPEN-ITEMS #75: Dependabot and code-scan alerts.
+
+**State:** The new build matches the old one pixel for pixel at 1440 and 375. 50 tests pass. Nothing visitors see changed. Four SvelteKit alerts stay open: their only fix is version 3, and they concern server features this static site does not use.
+
+**Next:** Nothing open from this change.
+
+---
