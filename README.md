@@ -12,6 +12,7 @@ Quellwood Provisions is an invented specialty-food brand. Its Q3 2026 web data i
 
 - **The verdict.** All four rules name the same top campaign. Below it, the order is a choice. The verdict branch is selected mechanically by a rule committed before the data existed (`docs/verdict-branches.md`).
 - **The campaigns.** Paid campaigns' return on spend under every rule, with ranks and ranges.
+- **Where the budget would move.** Pick a rule and set how far the budget follows it. The page shows the dollars that would change campaigns under each rule, and the 3 of 12 campaigns that get more money under one rule and less under another.
 - **The hygiene audit.** Each defect class's seeded rate, the revenue it touches, and whether a published case exists of it changing a budget decision.
 
 Every number on the page is reproducible by hand from the published event export and daily spend table.
@@ -26,7 +27,7 @@ Every number on the page is reproducible by hand from the published event export
 
 - Python 3.13, standard library only: generator, attribution engine, bounds check.
 - SvelteKit 2 static build (`@sveltejs/adapter-static`), Svelte 5, Vite.
-- Lailara frame v1.5.1 (vendored CSS and fonts).
+- Lailara frame v1.6.0 (vendored CSS and fonts, from lailara-frame main at 30d5e03).
 - Cloudflare Pages, via the org reusable deploy workflow.
 
 ## Run

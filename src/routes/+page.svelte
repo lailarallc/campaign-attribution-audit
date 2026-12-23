@@ -1,11 +1,24 @@
 <script>
 	// Copy is verbatim from docs/verdict-branches.md (pre-registered 2026-10-22); every {slot}
 	// comes from src/lib/site.json, built from data/results.json by scripts/build_site_data.py.
+	import { onMount } from 'svelte';
+
 	import site from '$lib/site.json';
 
 	const RULES = ['last_click', 'first_click', 'linear', 'position_based'];
-	const RULE_COLOR = { last_click: '#1f2e7a', first_click: '#8e9ad0', linear: '#0c6552', position_based: '#6dcdb5' };
-	const RULE_TEXT = { last_click: '#ffffff', first_click: '#0a0f29', linear: '#ffffff', position_based: '#063d32' };
+	// 2027 chart colors: navy, green, sky blue, berry. Each rule also has its own marker shape, so
+	// no reading depends on color alone. Sky is a light fill and carries a dark outline.
+	const RULE_COLOR = { last_click: '#1f2e7a', first_click: '#3a8fd0', linear: '#00775a', position_based: '#b04468' };
+	const RULE_STROKE = { last_click: '#f5f3ee', first_click: '#012139', linear: '#f5f3ee', position_based: '#f5f3ee' };
+	const RULE_SHORT = { last_click: 'Last', first_click: 'First', linear: 'Linear', position_based: 'Position' };
+	// Marker outline for a rule, centered on (x, y): circle, square, diamond, triangle.
+	const markerPath = (rule, x, y, r = 6) => {
+		if (rule === 'last_click') return `M${x - r},${y}a${r},${r} 0 1,0 ${2 * r},0a${r},${r} 0 1,0 ${-2 * r},0Z`;
+		if (rule === 'first_click') { const h = r * 0.9; return `M${x - h},${y - h}h${2 * h}v${2 * h}h${-2 * h}Z`; }
+		if (rule === 'linear') { const h = r * 1.2; return `M${x},${y - h}L${x + h},${y}L${x},${y + h}L${x - h},${y}Z`; }
+		const h = r * 1.15;
+		return `M${x},${y - h}L${x + h},${y + h * 0.85}L${x - h},${y + h * 0.85}Z`;
+	};
 
 	const usd = (v) => '$' + Math.round(v).toLocaleString('en-US');
 	const usdK = (v) => (v >= 1000 ? '$' + (v / 1000).toFixed(1) + 'K' : usd(v));
@@ -32,15 +45,51 @@
 
 	// ---- ROAS range chart geometry ----
 	const maxRoas = Math.ceil(Math.max(...paid.map((c) => c.roas_hi)));
-	const Rg = { w: 860, rowH: 34, top: 36, left: 250, right: 30 };
-	const roasH = Rg.top + paid.length * Rg.rowH + 30;
-	const rx = (v) => Rg.left + (v / maxRoas) * (Rg.w - Rg.left - Rg.right);
+	// Two layouts of the same chart: wide puts the name beside the bar, phone puts it above.
+	const RG_WIDE = { w: 860, rowH: 34, top: 36, left: 250, right: 64, stacked: false };
+	const RG_PHONE = { w: 340, rowH: 50, top: 8, left: 44, right: 44, stacked: true };
+	const roasHeight = (g) => g.top + paid.length * g.rowH + 30;
+	const roasX = (g, v) => g.left + (v / maxRoas) * (g.w - g.left - g.right);
 	// A zero low end ranks widest, as in attribute.py's ratio().
 	const spread = (c) => (c.roas_lo ? c.roas_hi / c.roas_lo : Infinity);
 	const byRoas = [...paid].sort((a, b) => spread(b) - spread(a));
+	const byLastClick = [...paid].sort((a, b) => a.ranks.last_click - b.ranks.last_click);
 	const ticks = Array.from({ length: maxRoas + 1 }, (_, i) => i);
 
 	const totalUntraced = paid.reduce((a, c) => a + c.untraced, 0);
+
+	// The two long tables start open and fold shut on phones, where each row stacks into a block of
+	// labeled lines and the pair would add several screens of scrolling.
+	let tablesOpen = $state(true);
+	onMount(() => {
+		if (window.matchMedia('(max-width: 640px)').matches) tablesOpen = false;
+	});
+
+	// ---- budget: pick a rule, see where the money would move ----
+	// site.budget holds each campaign's change at a full move, built and tested in
+	// scripts/build_site_data.py. The slider only scales those figures.
+	const budget = site.budget;
+	let rule = $state('last_click');
+	let movePct = $state(50);
+	const share = $derived(movePct / 100);
+	const otherRules = $derived(RULES.filter((r) => r !== rule));
+	// Bars share one scale across all four rules, so switching the rule compares like with like.
+	const maxDelta = Math.max(...RULES.flatMap((r) => Object.values(budget.rules[r].delta).map(Math.abs)));
+	const budgetRows = $derived(
+		paid
+			.map((c) => {
+				const full = budget.rules[rule].delta[c.id];
+				const opposite = RULES.filter((r) => r !== rule && budget.rules[r].delta[c.id] * full < 0);
+				return { id: c.id, name: c.name, spend: c.spend, change: full * share, opposite };
+			})
+			.sort((a, b) => b.change - a.change || a.name.localeCompare(b.name))
+	);
+	const flipNames = paid.filter((c) => budget.flips.includes(c.id)).map((c) => c.name);
+	// Signed dollars. Math.round can return negative zero, which must still print as $0.
+	const signed = (v) => {
+		const n = Math.round(v);
+		return n > 0 ? '+' + usd(n) : n < 0 ? '−' + usd(-n) : '$0';
+	};
 
 </script>
 
@@ -56,6 +105,16 @@
 			<span class="ll-headline-number">{usd(site.lead.U)}</span>
 			<span class="lead-rest">of this quarter's {usd(site.lead.S)} in paid spend bought clicks that Quellwood's analytics can't tie back to the campaign that paid for them.</span>
 		</h1>
+		<p class="counted">
+			<span class="tag">Counted</span> from each campaign's spend, its platform clicks and the GA4 sessions that carry
+			its name. <a href="#untraced">See the working</a>.
+		</p>
+		<p class="mine">
+			I worked out each campaign's credit under four attribution rules, on the same quarter of spend and sales, then
+			counted nine kinds of tracking defect in the data. <a href="#budget">Pick a rule</a> and see where it would send
+			the budget.
+		</p>
+		<p class="invented">Quellwood Provisions is an invented company, and its quarter of data is a synthetic dataset.</p>
 
 		{#if site.branch !== 'BANK'}
 			<p class="second">And which campaign worked best depends on the attribution rule.</p>
@@ -117,17 +176,88 @@
 		</div>
 
 		<nav class="subnav" aria-label="Sections">
-			<a href="#campaigns">The campaigns</a>
-			<a href="#hygiene">The hygiene audit</a>
-			<a href="#method">Method and data</a>
+			<a href="#budget">Where the Budget Would Move</a>
+			<a href="#campaigns">The Campaigns</a>
+			<a href="#hygiene">The Hygiene Audit</a>
+			<a href="#method">Method and Data</a>
+			<a href="#check">How to Check These Figures</a>
 		</nav>
+	</section>
+
+	<!-- ============ BUDGET ============ -->
+	<section id="budget" class="chart-section" aria-labelledby="budget-h">
+		<h2 id="budget-h" class="ll-section-title">Pick a Rule and See Where the Budget Would Move</h2>
+		<p class="sub ll-measure">
+			Suppose next quarter's budget followed the report, with each paid campaign funded in proportion to the revenue the
+			rule credits to it and the total held at {usd(budget.total)}. Pick the rule behind the report, then set how far
+			you would let the budget move toward that split. The decision this changes is which campaigns get cut.
+		</p>
+
+		<div class="controls">
+			<fieldset class="rules">
+				<legend>Attribution rule</legend>
+				{#each RULES as r}
+					<label class:on={rule === r}>
+						<input type="radio" name="rule" value={r} bind:group={rule} />
+						{site.rule_labels[r]}
+					</label>
+				{/each}
+			</fieldset>
+			<div class="slider">
+				<label for="move">How far to follow the rule: <strong>{movePct}%</strong></label>
+				<input id="move" type="range" min="0" max="100" step="5" bind:value={movePct} />
+				<div class="ends" aria-hidden="true"><span>0%: leave the budget alone</span><span>100%: fund by the rule</span></div>
+			</div>
+		</div>
+
+		<dl class="figures" aria-live="polite">
+			<div>
+				<dt>Moves between campaigns under {site.rule_labels[rule]}</dt>
+				<dd class="ll-benchmark-value" data-testid="moved">{usd(budget.rules[rule].moved * share)}</dd>
+				<dd class="fig-sub"><span class="tag">Counted</span> of the {usd(budget.total)} paid budget</dd>
+			</div>
+			<div>
+				<dt>Same setting, the other three rules</dt>
+				<dd class="others">
+					{#each otherRules as r}<span>{site.rule_labels[r]} <strong>{usd(budget.rules[r].moved * share)}</strong></span>{/each}
+				</dd>
+			</div>
+			<div>
+				<dt>Opposite instructions</dt>
+				<dd class="fig-text">
+					{flipNames.length} of {site.m} campaigns get more money under one rule and less under another:
+					{#each flipNames as n, i}<code>{n}</code>{i < flipNames.length - 2 ? ', ' : i === flipNames.length - 2 ? ' and ' : '.'}{/each}
+				</dd>
+			</div>
+		</dl>
+
+		<ul class="moves" aria-label="Change in each campaign's budget under {site.rule_labels[rule]}">
+			{#each budgetRows as b (b.id)}
+				<li>
+					<span class="mv-name"><code>{b.name}</code>{#if b.opposite.length}<em>Opposite under {b.opposite.map((r) => site.rule_labels[r]).join(', ')}</em>{/if}</span>
+					<span class="mv-bar" aria-hidden="true">
+						<i class={b.change >= 0 ? 'up' : 'down'} style="width:{(Math.abs(b.change) / maxDelta) * 50}%"></i>
+					</span>
+					<span class="mv-val">
+						<strong>{signed(b.change)}</strong>
+						<small>{Math.round(b.change) > 0 ? 'More' : Math.round(b.change) < 0 ? 'Less' : 'No change'}: {usd(b.spend)} to {usd(b.spend + b.change)}</small>
+					</span>
+				</li>
+			{/each}
+		</ul>
+		<p class="footnote">
+			New budget at 100% = {usd(budget.total)} × the campaign's attributed revenue ÷ the attributed revenue of all
+			{site.m} paid campaigns under the rule. Increases equal cuts. Bars to the right are increases and bars to the left
+			are cuts, on one scale for all four rules. This is arithmetic on the report, not a forecast: it shows what each rule
+			would tell a budget owner to do, not what the next dollar would earn. Email carries no media spend and is left out.
+		</p>
 	</section>
 
 	<!-- Rank by rule (bump chart) -->
 	<section class="chart-section" aria-labelledby="bump-h">
-		<h2 id="bump-h" class="ll-section-title">Rank of each paid campaign under each rule</h2>
+		<h2 id="bump-h" class="ll-section-title">Rank of Each Paid Campaign Under Each Rule</h2>
 		<p class="sub">Ranked by attributed revenue. Highlighted lines move two or more places between rules.</p>
-		<div class="scroll">
+		<div class="wide-only">
 			<svg viewBox="0 0 {B.w} {bumpH}" role="img" aria-label="Rank of {site.m} paid campaigns under four attribution rules.{site.branch === 'B1' ? '' : ` ${X} ranks first under all four;`} {site.n} campaigns move two or more places.">
 				{#each RULES as r, i}
 					<text x={colX(i)} y="20" class="axis" text-anchor="middle">{site.rule_labels[r]}</text>
@@ -145,6 +275,17 @@
 				{/each}
 			</svg>
 		</div>
+		<!-- Phones: the same ranks as a list, one campaign per block, so nothing scrolls sideways. -->
+		<ul class="ranks phone-only">
+			{#each byLastClick as c}
+				<li class:mover={isMover(c)}>
+					<code>{c.name}</code>
+					<span class="chips">
+						{#each RULES as r}<span><small>{RULE_SHORT[r]}</small><b>{c.ranks[r]}</b></span>{/each}
+					</span>
+				</li>
+			{/each}
+		</ul>
 		<p class="footnote">
 			Source: synthetic GA4 export, {site.quarter_label}; {site.conversions.toLocaleString('en-US')} purchases after
 			deduplication on transaction ID. Paths use last-non-direct-click conventions, 90-day lookback inside the export window.
@@ -153,34 +294,43 @@
 
 	<!-- ============ CAMPAIGNS ============ -->
 	<section id="campaigns" class="chart-section" aria-labelledby="camp-h">
-		<h2 id="camp-h" class="ll-section-title">The campaigns: return on spend is a range, not a number</h2>
+		<h2 id="camp-h" class="ll-section-title">The Campaigns: Return on Spend Is a Range, Not a Number</h2>
 		<p class="sub ll-measure">
-			Each row is one paid campaign's return on ad spend under the four rules. The dot colors mark the rule; the labels
+			Each row is one paid campaign's return on ad spend under the four rules. Each rule has its own marker shape and color; the labels
 			mark the low and high ends.
 		</p>
 		<div class="legend">
-			{#each RULES as r}<span><i style="background:{RULE_COLOR[r]}"></i>{site.rule_labels[r]}</span>{/each}
+			{#each RULES as r}<span><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d={markerPath(r, 8, 8, 5.5)} fill={RULE_COLOR[r]} stroke={r === 'first_click' ? RULE_STROKE[r] : 'none'} stroke-width="1" /></svg>{site.rule_labels[r]}</span>{/each}
 		</div>
-		<div class="scroll">
-			<svg viewBox="0 0 {Rg.w} {roasH}" role="img" aria-label="Return on ad spend range across four rules for each paid campaign.">
+		{#snippet roasChart(g)}
+			{@const h = roasHeight(g)}
+			<svg viewBox="0 0 {g.w} {h}" role="img" aria-label="Return on ad spend range across four rules for each paid campaign.">
 				{#each ticks as t}
-					<line x1={rx(t)} x2={rx(t)} y1={Rg.top - 10} y2={roasH - 26} class="grid" />
-					<text x={rx(t)} y={roasH - 8} text-anchor="middle" class="axis">{t}×</text>
+					<line x1={roasX(g, t)} x2={roasX(g, t)} y1={g.top} y2={h - 26} class="grid" />
+					<text x={roasX(g, t)} y={h - 8} text-anchor="middle" class="axis">{t}×</text>
 				{/each}
 				{#each byRoas as c, i}
-					{@const y = Rg.top + i * Rg.rowH + Rg.rowH / 2}
-					<text x={Rg.left - 14} y={y + 4} text-anchor="end" class="lbl">{c.name}</text>
-					<line x1={rx(c.roas_lo)} x2={rx(c.roas_hi)} y1={y} y2={y} stroke="#b3b3b3" stroke-width="4" />
+					{@const y = g.top + i * g.rowH + (g.stacked ? 32 : g.rowH / 2)}
+					{#if g.stacked}
+						<text x="0" y={y - 16} class="lbl solid">{c.name}</text>
+					{:else}
+						<text x={g.left - 14} y={y + 4} text-anchor="end" class="lbl">{c.name}</text>
+					{/if}
+					<line x1={roasX(g, c.roas_lo)} x2={roasX(g, c.roas_hi)} y1={y} y2={y} stroke="#b3b3b3" stroke-width="4" />
 					{#each RULES as r}
-						<circle cx={rx(c.roas[r])} cy={y} r="6" fill={RULE_COLOR[r]} stroke="#f5f3ee" stroke-width="1" />
+						<path d={markerPath(r, roasX(g, c.roas[r]), y)} fill={RULE_COLOR[r]} stroke={RULE_STROKE[r]} stroke-width="1" />
 					{/each}
-					<text x={rx(c.roas_lo) - 10} y={y + 4} text-anchor="end" class="val">{x2(c.roas_lo)}</text>
-					<text x={rx(c.roas_hi) + 10} y={y + 4} class="val">{x2(c.roas_hi)}</text>
+					<text x={roasX(g, c.roas_lo) - 10} y={y + 4} text-anchor="end" class="val">{x2(c.roas_lo)}</text>
+					<text x={roasX(g, c.roas_hi) + 10} y={y + 4} class="val">{x2(c.roas_hi)}</text>
 				{/each}
 			</svg>
-		</div>
+		{/snippet}
+		<div class="wide-only">{@render roasChart(RG_WIDE)}</div>
+		<div class="phone-only">{@render roasChart(RG_PHONE)}</div>
 		<p class="footnote">Return on ad spend = revenue attributed under the rule ÷ the campaign's spend in the spend table. Sorted by the width of the range.</p>
 
+		<details class="fold" bind:open={tablesOpen}>
+		<summary>Attributed Revenue by Rule, Campaign by Campaign</summary>
 		<div class="scroll table-wrap">
 			<!-- svelte-ignore a11y_no_redundant_roles (phones set display:block, which strips table semantics) -->
 			<table role="table">
@@ -201,6 +351,7 @@
 				</tbody>
 			</table>
 		</div>
+		</details>
 		<p class="footnote">
 			Attributed revenue by rule. "Depends on the rule": rank moves two or more places, or return on spend varies by 1.5× or
 			more. Email campaigns carry no media spend and are not ranked:
@@ -218,7 +369,7 @@
 
 	<!-- ============ HYGIENE ============ -->
 	<section id="hygiene" class="chart-section" aria-labelledby="hyg-h">
-		<h2 id="hyg-h" class="ll-section-title">The hygiene audit: can the data answer the question?</h2>
+		<h2 id="hyg-h" class="ll-section-title">The Hygiene Audit: Can the Data Answer the Question?</h2>
 		<p class="sub ll-measure">
 			Nine classes of tracking defect, each planted in this quarter at a published or stated rate. The four that touch the
 			most revenue are below. "Documented case" says whether a published account exists of this defect changing a budget
@@ -241,7 +392,7 @@
 		</div>
 
 		<details class="rest">
-			<summary>Other defects found ({site.hygiene_rest.length})</summary>
+			<summary>Other Defects Found ({site.hygiene_rest.length})</summary>
 			<div class="scroll table-wrap">
 				<!-- svelte-ignore a11y_no_redundant_roles (phones set display:block, which strips table semantics) -->
 				<table role="table">
@@ -266,7 +417,9 @@
 			</p>
 		</details>
 
-		<h3 class="table-title">Where the untraced spend sits</h3>
+		<h3 id="untraced" class="table-title">Where the Untraced Spend Sits</h3>
+		<details class="fold" bind:open={tablesOpen}>
+		<summary>Untraced Spend, Campaign by Campaign</summary>
 		<div class="scroll table-wrap">
 			<!-- svelte-ignore a11y_no_redundant_roles (phones set display:block, which strips table semantics) -->
 			<table role="table">
@@ -284,6 +437,7 @@
 				</tbody>
 			</table>
 		</div>
+		</details>
 		<p class="footnote">
 			Untraced spend = spend × (platform clicks − GA4 sessions carrying the campaign's name) ÷ platform clicks. Bot clicks
 			are counted on both sides, so they don't shrink the gap. Untraced spend here counts only the seeded tracking
@@ -295,7 +449,7 @@
 
 	<!-- ============ METHOD ============ -->
 	<section id="method" class="method ll-column" aria-labelledby="method-h">
-		<h2 id="method-h" class="ll-section-title">Method and data</h2>
+		<h2 id="method-h" class="ll-section-title">Method and Data</h2>
 		<p>
 			<strong>Synthetic data:</strong> Quellwood Provisions is an invented brand. Its quarter of data is generated from a
 			fixed seed, with tracking defects planted at the rates listed above. The method is real.
@@ -326,6 +480,34 @@
 			<a href="/data/truth_orders.csv.gz" download>true orders</a>, published here too.
 		</p>
 	</section>
+
+	<!-- ============ CHECK ============ -->
+	<section id="check" class="check ll-column" aria-labelledby="check-h">
+		<h2 id="check-h" class="ll-section-title">How to Check These Figures</h2>
+		<ol>
+			<li>
+				<strong>Start with the headline.</strong> In <a href="#untraced">Where the Untraced Spend Sits</a>, take one
+				campaign's spend, multiply it by the gap and divide by its platform clicks. The twelve results add up to
+				{usd(site.lead.U)}.
+			</li>
+			<li>
+				<strong>Work one campaign by hand.</strong> In <a href="#campaigns">The Campaigns</a> table, divide a
+				campaign's attributed revenue under a rule by its spend. Your answer should match its marker on the chart.
+			</li>
+			<li>
+				<strong>Add up a move.</strong> In <a href="#budget">the budget section</a>, set the slider to 100%. Each
+				campaign's new budget is {usd(budget.total)} times its share of the attributed revenue in the table. The
+				increases should equal the cuts, and both should equal the figure shown.
+			</li>
+			<li>
+				<strong>Take the files.</strong> The event export, the spend table and the generator's own answer files are
+				under <a href="#method">Method and Data</a>, and the code and tests are in the
+				<a href="https://github.com/lailarallc/campaign-attribution-audit" target="_blank" rel="noopener">public repository</a>.
+				Every figure on this page is counted from those files, not estimated.
+			</li>
+		</ol>
+		<p><a href="https://lailarallc.com/work/campaign-math" target="_blank" rel="noopener">Read the write-up</a></p>
+	</section>
 </div>
 
 <style>
@@ -337,10 +519,18 @@
 	.lead { margin: 0 0 16px; font-weight: 400; }
 	.lead .ll-headline-number { display: block; color: var(--ll-london-5); }
 	.lead-rest {
-		display: block; font-family: var(--ll-serif); font-size: 26px; line-height: 1.3; font-weight: 700;
+		display: block; font-family: var(--ll-serif); font-size: 26px; line-height: 1.3; font-weight: 600;
 		color: var(--ll-london-5); margin-top: 8px;
 	}
-	.second { font-family: var(--ll-serif); font-size: 22px; line-height: 1.3; font-weight: 700; color: var(--ll-london-20); margin: 0 0 20px; }
+	.counted, .invented { font-size: 14px; color: var(--ll-london-35); margin: 0 0 14px; }
+	.mine { font-size: 17px; line-height: 1.6; color: var(--ll-london-20); margin: 0 0 8px; }
+	.counted a, .mine a, .check a { color: var(--ll-chicago-20); text-underline-offset: 2px; }
+	.invented { margin-bottom: 24px; }
+	.tag {
+		font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--ll-hk-25);
+		border: 1px solid var(--ll-hk-25); border-radius: var(--ll-radius); padding: 0 6px; margin-right: 6px;
+	}
+	.second { font-family: var(--ll-serif); font-size: 22px; line-height: 1.3; font-weight: 600; color: var(--ll-london-20); margin: 0 0 20px; }
 	.body { font-size: 17px; line-height: 1.6; color: var(--ll-london-20); margin: 0 0 14px; }
 	.always { border-top: 1px solid var(--ll-london-85); margin-top: 24px; padding-top: 16px; }
 	.always p { font-size: 15px; line-height: 1.6; color: var(--ll-london-20); margin: 0 0 10px; padding-left: 12px; border-left: 3px solid var(--ll-london-85); }
@@ -352,7 +542,57 @@
 	.chart-section { border-top: 1px solid var(--ll-london-85); margin-top: var(--ll-section-gap); padding-top: 32px; }
 	.sub { font-size: 14px; color: var(--ll-london-35); margin: 4px 0 16px; }
 	.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-	.scroll svg { min-width: 760px; width: 100%; height: auto; display: block; }
+	.wide-only svg, .phone-only svg { width: 100%; height: auto; display: block; }
+	.phone-only { display: none; }
+	svg .lbl.solid { fill: var(--ll-london-5); }
+
+	.controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 8px; }
+	.rules { border: 0; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+	.rules legend, .slider label { font-size: 14px; font-weight: 600; color: var(--ll-london-20); padding: 0; margin-bottom: 8px; display: block; }
+	.rules label {
+		display: inline-flex; align-items: center; gap: 6px; min-height: var(--ll-touch-target, 44px); padding: 0 14px;
+		border: 1px solid var(--ll-london-40); border-radius: var(--ll-radius); background: var(--ll-canvas);
+		font-size: 15px; color: var(--ll-london-20); cursor: pointer;
+	}
+	.rules label.on { background: var(--ll-hk-25); border-color: var(--ll-hk-25); color: #ffffff; font-weight: 600; }
+	.rules label:focus-within { outline: 2px solid var(--ll-london-5); outline-offset: 2px; }
+	.rules input { accent-color: var(--ll-hk-25); margin: 0; }
+	.slider input { width: 100%; accent-color: var(--ll-hk-25); min-height: var(--ll-touch-target, 44px); margin: 0; }
+	.slider .ends { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; color: var(--ll-london-35); }
+
+	.figures { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0 8px; }
+	.figures > div { border: 1px solid var(--ll-london-85); border-left: 4px solid var(--ll-hk-25); border-radius: var(--ll-radius); padding: 14px 16px; background: #ffffff; min-width: 0; }
+	.figures dt { font-size: 13px; font-weight: 600; color: var(--ll-london-35); margin-bottom: 6px; }
+	.figures dd { margin: 0; color: var(--ll-london-20); font-size: 15px; line-height: 1.5; }
+	.figures dd.ll-benchmark-value { font-family: var(--ll-serif); font-size: 32px; font-weight: 600; line-height: 1.15; color: var(--ll-chicago-10); font-variant-numeric: tabular-nums; }
+	.figures .fig-sub { font-size: 13px; color: var(--ll-london-35); margin-top: 4px; }
+	.others span { display: flex; justify-content: space-between; gap: 12px; font-variant-numeric: tabular-nums; }
+
+	.moves { list-style: none; padding: 0; margin: 20px 0 0; border-top: 1px solid var(--ll-london-85); }
+	.moves li {
+		display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr) minmax(0, 220px); gap: 4px 16px;
+		align-items: center; padding: 8px 0; border-bottom: 1px solid var(--ll-london-85);
+	}
+	.mv-name { min-width: 0; }
+	.mv-name em { display: block; font-size: 12px; font-style: normal; color: var(--ll-tokyo-30); }
+	.mv-bar { position: relative; height: 16px; background: linear-gradient(var(--ll-london-40), var(--ll-london-40)) center / 1px 100% no-repeat; }
+	.mv-bar i { position: absolute; top: 2px; bottom: 2px; box-sizing: border-box; }
+	.mv-bar i.up { left: 50%; background: var(--ll-hk-35); }
+	.mv-bar i.down { right: 50%; background: var(--ll-tokyo-40); }
+	.mv-val { text-align: right; font-variant-numeric: tabular-nums; font-size: 15px; color: var(--ll-london-20); }
+	.mv-val small { display: block; font-size: 12px; color: var(--ll-london-35); }
+
+	.ranks { list-style: none; padding: 0; margin: 0; }
+	.ranks li { padding: 8px 0; border-bottom: 1px solid var(--ll-london-85); }
+	.ranks .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+	.ranks .chips span { border: 1px solid var(--ll-london-70); border-radius: var(--ll-radius); padding: 2px 6px; display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; }
+	.ranks .chips small { font-size: 11px; color: var(--ll-london-35); }
+	.ranks li.mover .chips span { background: var(--ll-chicago-20); border-color: var(--ll-chicago-20); color: #ffffff; }
+	.ranks li.mover .chips small { color: #ffffff; }
+
+	.check { margin-top: var(--ll-section-gap); border-top: 1px solid var(--ll-london-85); padding-top: 32px; font-size: 17px; line-height: 1.6; color: var(--ll-london-20); }
+	.check ol { padding-left: 22px; }
+	.check li { margin-bottom: var(--ll-space-md); }
 	svg .axis { font-family: var(--ll-sans); font-size: 12px; fill: var(--ll-london-35); }
 	svg .lbl { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; fill: var(--ll-london-35); }
 	svg .lbl.mover { fill: var(--ll-london-5); font-weight: 600; }
@@ -361,7 +601,7 @@
 	svg .grid { stroke: var(--ll-london-85); stroke-width: 1; }
 	.footnote { font-size: 12px; font-style: italic; color: var(--ll-london-35); line-height: 1.5; max-width: var(--ll-body-max-width-wide); margin: 10px 0 0; }
 	.legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--ll-london-35); margin-bottom: 8px; }
-	.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+	.legend svg { margin-right: 6px; vertical-align: -3px; }
 
 	.table-wrap { margin-top: 24px; }
 	table { border-collapse: collapse; width: 100%; font-size: 14px; min-width: 640px; }
@@ -370,20 +610,26 @@
 	td { color: var(--ll-london-20); }
 	.num { text-align: right; font-variant-numeric: tabular-nums; }
 	tr.total td { font-weight: 600; border-top: 1px solid var(--ll-london-40); }
-	.table-title { font-family: var(--ll-serif); font-size: 18px; font-weight: 700; margin: 36px 0 0; color: var(--ll-london-5); }
+	.table-title { font-family: var(--ll-serif); font-size: 18px; font-weight: 600; margin: 36px 0 0; color: var(--ll-london-5); }
 
 	.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
 	.card { border: 1px solid var(--ll-london-85); border-radius: var(--ll-radius); padding: 16px; background: var(--ll-canvas); }
 	.card-eyebrow { font-size: 12px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--ll-hk-25); margin: 0 0 4px; }
-	.card h3 { font-family: var(--ll-serif); font-size: 18px; font-weight: 700; margin: 0 0 8px; color: var(--ll-london-5); }
+	.card h3 { font-family: var(--ll-serif); font-size: 18px; font-weight: 600; margin: 0 0 8px; color: var(--ll-london-5); }
 	.card .ll-benchmark-value { margin: 0; }
 	.card-sub { font-size: 14px; color: var(--ll-london-35); margin: 2px 0 12px; }
 	.card dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; font-size: 13px; margin: 0; }
 	.card dt { color: var(--ll-london-35); }
 	.card dd { margin: 0; color: var(--ll-london-20); }
 	.rest { margin-top: 20px; }
-	.rest summary { cursor: pointer; font-weight: 600; color: var(--ll-london-20); padding: 8px 0; min-height: var(--ll-touch-target); display: flex; align-items: center; }
-	.rest summary:focus-visible, .cta:focus-visible, a:focus-visible { outline: 2px solid var(--ll-london-5); outline-offset: 2px; }
+	.fold { margin-top: 16px; }
+	.rest summary, .fold summary { list-style: none; gap: 8px; }
+	.rest summary::-webkit-details-marker, .fold summary::-webkit-details-marker { display: none; }
+	.rest summary::before, .fold summary::before { content: '+'; display: inline-block; width: 1em; text-align: center; font-weight: 600; color: var(--ll-hk-25); }
+	.rest[open] summary::before, .fold[open] summary::before { content: '−'; }
+	.fold .table-wrap { margin-top: 8px; }
+	.rest summary, .fold summary { cursor: pointer; font-weight: 600; color: var(--ll-london-20); padding: 8px 0; min-height: var(--ll-touch-target); display: flex; align-items: center; }
+	.rest summary:focus-visible, .fold summary:focus-visible, .cta:focus-visible, a:focus-visible { outline: 2px solid var(--ll-london-5); outline-offset: 2px; }
 
 	.method { border-top: 1px solid var(--ll-london-85); margin-top: var(--ll-section-gap); padding-top: 32px; }
 	.method p { font-size: 16px; line-height: 1.6; color: var(--ll-london-20); }
@@ -398,10 +644,20 @@
 	@media (max-width: 640px) {
 		.lead-rest { font-size: 20px; }
 		.second { font-size: 18px; }
-		.body { font-size: 15px; }
+		.body, .mine { font-size: 15px; }
+		.wide-only { display: none; }
+		.phone-only { display: block; }
+		.controls, .figures { grid-template-columns: minmax(0, 1fr); }
+		.moves li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'name val' 'bar bar' 'sub sub'; align-items: start; }
+		.mv-name { grid-area: name; }
+		.mv-bar { grid-area: bar; }
+		.mv-val { display: contents; }
+		.mv-val strong { grid-area: val; text-align: right; }
+		.mv-val small { grid-area: sub; }
+		.check { font-size: 15px; }
 
 		/* Every table stacks each row as a block of labeled lines on phones: nothing scrolls
-		   sideways, in a box or otherwise (owner rule, 2026-12-09). The charts still scroll. */
+		   sideways, in a box or otherwise (owner rule, 2026-12-09). The charts switch to phone layouts. */
 		.table-wrap { overflow-x: visible; }
 		table, tbody, tr, td { display: block; width: 100%; }
 		table { min-width: 0; }

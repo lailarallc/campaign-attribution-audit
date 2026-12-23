@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 
 import cmlib  # noqa: E402
 import attribute  # noqa: E402
+import build_site_data  # noqa: E402
 
 
 class ChannelGrouping(unittest.TestCase):
@@ -329,6 +330,37 @@ class SeedLogCoversBadLinkBots(unittest.TestCase):
         for cls in classes:
             self.assertTrue(any(c == cls and by_sid[sid]["bot"] == "1" for c, sid in logged),
                             f"expected a bot on a bad {cls} link in the log")
+
+
+class BudgetMoves(unittest.TestCase):
+    ROWS = [
+        {"id": "A", "spend": 100.0, "revenue": {"last_click": 300.0, "first_click": 100.0, "linear": 200.0, "position_based": 200.0}},
+        {"id": "B", "spend": 100.0, "revenue": {"last_click": 100.0, "first_click": 300.0, "linear": 200.0, "position_based": 200.0}},
+        {"id": "C", "spend": 200.0, "revenue": {"last_click": 400.0, "first_click": 400.0, "linear": 400.0, "position_based": 400.0}},
+    ]
+
+    def setUp(self):
+        self.out = build_site_data.budget_moves(self.ROWS)
+
+    def test_new_budget_is_in_proportion_to_credited_revenue(self):
+        # Last-click credits A 300 of 800, so A's share of the 400 budget is 150: 50 more than it spends.
+        self.assertEqual(self.out["rules"]["last_click"]["delta"], {"A": 50.0, "B": -50.0, "C": 0.0})
+
+    def test_increases_equal_cuts_so_the_total_budget_holds(self):
+        for rule, r in self.out["rules"].items():
+            self.assertAlmostEqual(sum(r["delta"].values()), 0.0, places=2, msg=rule)
+            self.assertEqual(r["moved"], sum(d for d in r["delta"].values() if d > 0), rule)
+
+    def test_no_money_moves_when_spend_already_matches_the_split(self):
+        self.assertEqual(self.out["rules"]["linear"]["moved"], 0.0)
+
+    def test_flips_are_campaigns_funded_more_under_one_rule_and_less_under_another(self):
+        self.assertEqual(self.out["flips"], ["A", "B"])
+
+    def test_published_page_budget_matches_the_headline_spend(self):
+        site = json.loads((ROOT / "src" / "lib" / "site.json").read_text(encoding="utf-8"))
+        self.assertEqual(site["budget"]["total"], round(site["lead"]["S"], 2))
+        self.assertEqual(len(site["budget"]["rules"]["last_click"]["delta"]), site["m"])
 
 
 if __name__ == "__main__":

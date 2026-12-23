@@ -13,6 +13,25 @@ RULE_LABEL = {"last_click": "Last-click", "first_click": "First-click", "linear"
               "position_based": "Position-based"}
 
 
+def budget_moves(rows):
+    """Where each rule's report would send the paid budget if every campaign were funded in proportion
+    to the revenue the rule credits to it, with total spend held fixed. This is arithmetic on the
+    report, not a forecast: it says nothing about what an added dollar would earn.
+
+    `delta` is the change at a full move, in dollars (new budget minus current spend). `moved` is the
+    sum of the increases. `flips` lists campaigns funded more under one rule and less under another.
+    """
+    total = sum(r["spend"] for r in rows)
+    rules = {}
+    for rule in RULES:
+        credited = sum(r["revenue"][rule] for r in rows)
+        delta = {r["id"]: round(total * r["revenue"][rule] / credited - r["spend"], 2) for r in rows}
+        rules[rule] = {"moved": round(sum(d for d in delta.values() if d > 0), 2), "delta": delta}
+    flips = [r["id"] for r in rows
+             if min(rules[x]["delta"][r["id"]] for x in RULES) < 0 < max(rules[x]["delta"][r["id"]] for x in RULES)]
+    return {"total": round(total, 2), "rules": rules, "flips": flips}
+
+
 def main():
     m = R["measures"]
     camps = {c["campaign_id"]: c for c in R["campaigns"]}
@@ -57,6 +76,9 @@ def main():
     lc_direct = R["non_campaign_credit"]["Direct"]["last_click"]
     assert abs(lc_direct - m["d_direct_only_revenue"]) < 0.01, "Direct bucket != Direct-only paths"
     assert abs(m["d_direct_only_revenue"] + m["d_unattributable_touch_revenue"] - m["d_unattributable_revenue"]) < 0.01
+    budget = budget_moves(rows)
+    # The budget section restates the headline spend total, so the two must be the same number.
+    assert abs(budget["total"] - m["S_total_spend"]) < 0.01, "paid spend total != S"
     site = {
         "quarter_label": "Q3 2026 (July 1 - September 30)",
         "branch": R["branch"],
@@ -79,6 +101,7 @@ def main():
         "manifest_sha_events": MAN["files"]["export/events.csv.gz"],
         "rule_labels": RULE_LABEL,
         "campaigns": rows, "email": email, "buckets": buckets,
+        "budget": budget,
         "hygiene_top": eligible[:4], "hygiene_rest": eligible[4:], "hygiene_footnote": footnote,
     }
     out = ROOT / "src" / "lib" / "site.json"
