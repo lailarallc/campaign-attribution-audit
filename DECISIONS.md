@@ -242,3 +242,9 @@ This preserves the history of why something is the way it is.
 
 - **Also in the post's text:** $1,468 → $1,509 (lookalike) and the other two Meta prospecting campaigns $198 → $207; gift boxes $587 → $609; chili crisp $461 → $484. Site-visitor retargeting stays $923. All 144 untraced bot clicks were on bad links, so the bot row goes and "redirects, tag timing and bots" needs rewording. The $120 of invalid clicks that shows up as untraced is still true.
 - **Do not:** merge this before the post's correction is ready. Merging deploys.
+
+### 2026-12-23 — Budget section: proportional split, arithmetic not forecast
+- **Decision:** the budget section funds each paid campaign in proportion to the revenue a rule credits to it, total spend held fixed, and a slider scales the move from 0% to 100%.
+- **Alternatives:** (a) a slider on the total budget, with cuts taken from the lowest return on spend. Rejected: it needs a rule for where a cut stops, which would be an invented parameter. (b) Response curves that forecast sales. Rejected: nothing in the universe supports one, and the page would state an estimate with no source.
+- **Why:** it needs no new assumption and every figure is counted from the campaigns table. The page says it is not a forecast. It answers the business question from the budget owner's side: the rule changes which campaigns get cut.
+- **Where:** `budget_moves()` in `scripts/build_site_data.py` writes `site.json` key `budget`; the page only scales it.

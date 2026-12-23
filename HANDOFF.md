@@ -208,6 +208,18 @@ entries (34). Stale before this change; left untouched.
 
 ---
 
+## 2026-12-23 — 2027 refresh pass
+
+**What changed:** Frame 1.6.0 (2027 colors, Source Serif 4), shared tab icon, new header and footer, title-case headings, a "Counted" tag, a first-person opening and a closing "How to Check These Figures" section. New section: pick a rule and see where the budget would move. Charts use navy, sky blue, green and berry with a marker shape per rule. On phones the charts have their own layouts and the two long tables fold.
+
+**Why:** Owner's 2027 refresh plan. The pre-registered verdict copy is left word for word; new copy sits beside it.
+
+**State:** `site.json` gained a `budget` key; no other generated file changed. Full pipeline re-run: byte-identical, bounds 43/43, 55 tests pass. Checked at 1440 and 375: no sideways scroll.
+
+**Next:** Screenshot, video and share image are redone once, last, in the website repo. This file's "Voice and standards" in CLAUDE.md still says Economist style; the current guide is `docs/voice-guide.md` in lailara-blog-engine (owner file, not changed here).
+
+---
+
 ## 2026-12-21 13:43
 
 **What changed:** SvelteKit moved to 2.70.4 and the other build tools updated within their major versions; cookie held at 0.7.2 or later by an npm override.

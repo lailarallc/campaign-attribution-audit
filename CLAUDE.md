@@ -22,7 +22,7 @@ practitioner input in this repo): CITE or labeled A-tag, never client specifics.
 ## Stack and tools
 
 - Primary language: Python (build-time precompute)
-- Output: static site on Lailara frame v1.5.1 — all computation at build, no server
+- Output: static site on Lailara frame v1.6.0 — all computation at build, no server
 - Key packages/libraries: Python 3.13 standard library only (no third-party
   package; ask before adding any). Site: SvelteKit 2 + adapter-static, Svelte 5,
   Vite, dev dependencies only.

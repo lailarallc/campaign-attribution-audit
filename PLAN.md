@@ -83,6 +83,20 @@ Which campaigns actually worked, and can your data even answer that question?
 
 ---
 
+## 2027 refresh pass (2026-12-23)
+
+Owner-directed, from the "Lailara 2027 plan, version 3" doc. One pass, one pull request.
+
+- [x] Frame 1.6.0 css and fonts copied in (lailara-frame main at 30d5e03); Playfair fonts removed
+- [x] Shared tab icon; header shows the tool name and a "Read the write-up" link; three-lane footer
+- [x] Headings in title case; headline tagged "Counted"; first-person sentence; invented-company sentence near the top
+- [x] Upgrade: pick a rule and see where the budget would move (`budget_moves()` in `scripts/build_site_data.py`, 5 tests)
+- [x] Phone: charts have phone layouts and the two long tables fold, so nothing scrolls sideways (page 15,389px to 10,043px at 375 wide, measured with the new section in)
+- [x] Closing "How to Check These Figures" section
+- [ ] New screenshot, video and share image: redone once and last, with the other refreshed tools (website repo)
+
+---
+
 ## Arc history
 
 When an arc completes, archive its goal, completion date, and outcome
