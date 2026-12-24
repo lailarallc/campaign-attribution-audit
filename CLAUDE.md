@@ -52,8 +52,10 @@ FAILURES.md as relevant.
 - No marketing voice or consultant filler ("leverage," "synergy,"
   "best-in-class," "unlock," "drive value")
 - No hedging that softens a real finding
-- Economist style for written deliverables: sober, declarative,
-  data-forward
+- Voice v3: read lailara-blog-engine\docs\voice-guide.md and its
+  specimens before writing any copy a visitor can see. A working
+  consultant showing a peer her work and inviting them to check it.
+  Clear, direct, warm. Never sarcastic, never stuffy.
 - Charts must be readable by non-data-scientist, non-researcher
   audiences
 
