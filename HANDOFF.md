@@ -231,3 +231,15 @@ entries (34). Stale before this change; left untouched.
 **Next:** Nothing open from this change.
 
 ---
+
+## 2026-12-23 23:05
+
+**What changed:** Voice v3 replaces the Economist style bullet.
+
+**Why:** Shawn approved voice v3 on 2026-12-23; it replaces the Economist voice.
+
+**State:** `CLAUDE.md` only; no code or figure changed.
+
+**Next:** Nothing open from this change.
+
+---
